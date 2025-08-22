@@ -122,14 +122,21 @@ export function Canvas({ globals, onRunPipeline, onAddProcessor }: CanvasProps) 
           setNodes((nds) =>
             nds.map((node) => {
               if (node.id === nodeId) {
+                const updatedData: any = {
+                  ...node.data,
+                  lastStatus: status,
+                  lastOutput: output,
+                  lastError: error,
+                };
+                
+                // For output cards, also set lastMerged
+                if (node.type === 'outputCard' && output) {
+                  updatedData.lastMerged = output;
+                }
+                
                 return {
                   ...node,
-                  data: {
-                    ...node.data,
-                    lastStatus: status,
-                    lastOutput: output,
-                    lastError: error,
-                  },
+                  data: updatedData,
                 };
               }
               return node;
