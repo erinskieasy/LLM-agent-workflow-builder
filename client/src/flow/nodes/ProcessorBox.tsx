@@ -1,0 +1,108 @@
+import { useState } from 'react';
+import { Handle, Position, type NodeProps } from 'reactflow';
+import { Settings, Check, X } from 'lucide-react';
+import { ProcessorSheet } from '../../components/ProcessorSheet';
+import type { ProcessorData } from '../../lib/types';
+
+export function ProcessorBox({ data, id }: NodeProps<ProcessorData>) {
+  const [isSheetOpen, setIsSheetOpen] = useState(false);
+
+  const getStatusChip = () => {
+    const status = data.lastStatus || 'idle';
+    const colors = {
+      idle: 'bg-gray-100 text-gray-600',
+      running: 'bg-yellow-100 text-yellow-800 animate-pulse-slow',
+      done: 'bg-green-100 text-green-800',
+      error: 'bg-red-100 text-red-800',
+    };
+
+    return (
+      <span className={`status-chip ${colors[status]}`}>
+        {status}
+      </span>
+    );
+  };
+
+  const activeInstructions = data.instructions?.filter(i => i.enabled) || [];
+  const totalInstructions = data.instructions?.length || 0;
+
+  return (
+    <>
+      <div
+        className="w-60 p-4 custom-node"
+        data-testid={`node-processor-${id}`}
+      >
+        <div className="flex items-center justify-between mb-3">
+          <div>
+            <h3 className="font-medium text-gray-900 text-sm">
+              {data.title || 'Processing Unit'}
+            </h3>
+            <p className="text-xs text-gray-500">
+              {data.model || 'gpt-4o-mini'} • temp: {data.temperature || 0.7}
+            </p>
+          </div>
+          <div className="flex items-center space-x-2">
+            {getStatusChip()}
+            <button
+              onClick={() => setIsSheetOpen(true)}
+              className="p-1 text-gray-400 hover:text-gray-600 transition-colors"
+              data-testid={`button-settings-${id}`}
+            >
+              <Settings className="w-3 h-3" />
+            </button>
+          </div>
+        </div>
+
+        <div className="space-y-2">
+          <div className="text-xs font-medium text-gray-700 mb-1">
+            Instructions ({activeInstructions.length}/{totalInstructions} active)
+          </div>
+          
+          {data.instructions?.slice(0, 3).map((instruction, index) => (
+            <div
+              key={instruction.id}
+              className={`instruction-item ${!instruction.enabled ? 'disabled' : ''}`}
+            >
+              <div className="text-xs text-gray-700 pr-6">
+                {instruction.text}
+              </div>
+              <div className="absolute right-2 top-2">
+                {instruction.enabled ? (
+                  <Check className="w-3 h-3 text-green-500" />
+                ) : (
+                  <X className="w-3 h-3 text-gray-400" />
+                )}
+              </div>
+            </div>
+          ))}
+          
+          {totalInstructions > 3 && (
+            <div className="text-xs text-gray-500 text-center">
+              +{totalInstructions - 3} more instructions
+            </div>
+          )}
+        </div>
+
+        <Handle
+          type="target"
+          position={Position.Left}
+          className="w-3 h-3"
+          data-testid={`handle-input-${id}`}
+        />
+        <Handle
+          type="source"
+          position={Position.Right}
+          className="w-3 h-3"
+          data-testid={`handle-output-${id}`}
+        />
+      </div>
+
+      <ProcessorSheet
+        isOpen={isSheetOpen}
+        onClose={() => setIsSheetOpen(false)}
+        nodeId={id}
+        data={data}
+      />
+    </>
+  );
+}
