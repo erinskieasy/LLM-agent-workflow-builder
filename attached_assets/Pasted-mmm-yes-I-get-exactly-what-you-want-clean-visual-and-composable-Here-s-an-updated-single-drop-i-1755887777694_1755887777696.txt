@@ -1,0 +1,448 @@
+mmm yes, I get exactly what you want—clean, visual, and composable. Here’s an updated, single drop-in Replit Code Agent prompt that tells it to build the “circle → box → output card” canvas UI with optional parallel/linear routing and a pipeline runner. It keeps your modular instruction model, CSV/JSON/Text inputs, and OpenAI-compatible calls.
+
+Agent Prompt: Build “Processing Unit — Canvas UI” (OpenAI wrapper, node-based)
+Goal
+
+Create a streamlined, node-based React app where the user can:
+
+Click a small Input Circle to open an input sheet (Text / JSON / CSV upload).
+
+Route its output via an arrow into one or more Processor Boxes (add instructions, choose model, temperature, JSON mode).
+
+Route processor outputs into an Output Card that displays the final text result.
+
+Support multiple processors chained linearly or in parallel before reaching the output.
+
+Keep everything minimal, aesthetic, and fast.
+
+Tech
+
+React + Vite + TypeScript
+
+TailwindCSS + shadcn/ui (Cards/Buttons/Inputs/Tabs/Switch/Sheet)
+
+Icons: lucide-react
+
+CSV parsing: papaparse
+
+Graph UI: Use React Flow for nodes/edges and custom node UIs
+
+State: React hooks + localStorage (no backend)
+
+OpenAI-compatible endpoint: POST {baseUrl}/v1/chat/completions
+
+Streaming is optional (non-blocking). Start with non-streaming.
+
+Core Node Types
+
+InputCircle (circle node)
+
+Minimal circle with a small “dot” connector. On click, open Sheet:
+
+Tabs: Text, JSON, CSV
+
+Text: textarea
+
+JSON: textarea + live validation
+
+CSV: file upload → preview table → store as Array<Record<string,string>>
+
+Data persisted in localStorage.
+
+Node has exactly 1 output port (no inputs).
+
+ProcessorBox (rounded rectangle)
+
+Shows title “Processing Unit” and a subtle subtitle with model.
+
+Controls (in a panel inside the node or via a Sheet button):
+
+Instruction list: add line, enable/disable, reorder, delete
+
+Model (string), Temperature (slider), Max tokens
+
+JSON mode (toggle → set response_format: { type: 'json_object' })
+
+Optional: Base URL + API key (defaults inherited from global settings if left blank)
+
+Has one or more inputs (fan-in) and one output.
+
+Displays a tiny status chip: Idle / Running / Done / Error.
+
+OutputCard (rounded card)
+
+Single input port only; no outputs.
+
+Displays final text in a scrollable area.
+
+Buttons: Copy, Download .txt
+
+Persist last N runs per node.
+
+Canvas / Layout
+
+Use React Flow with custom nodes:
+
+Minimal chrome, subtle pan/zoom, snap-to-grid, but default zoom = 1.
+
+Default layout (left→right): InputCircle → ProcessorBox(es) → OutputCard
+
+Edge style: straight or smooth, thin lines, rounded handles.
+
+Show small arrows pointing right.
+
+Global Settings (top-right gear icon)
+
+API key (masked, stored locally)
+
+Base URL (default https://api.openai.com)
+
+Default model (e.g., gpt-4o-mini)
+
+Default temperature, max tokens
+
+JSON mode default
+
+“Mock mode” when API key empty (simulate output)
+
+Pipeline Execution
+
+Add a Run Pipeline button (top bar).
+
+Compute a DAG from edges. Validate no cycles (show toast if cycle).
+
+Topologically evaluate nodes:
+
+Start with InputCircle nodes → produce Payload:
+
+{ type: 'text'|'json'|'csv', data: ... }
+
+For ProcessorBox:
+
+Gather all upstream outputs and merge:
+
+If all text → join with \n\n
+
+If all json → shallow-merge objects; if arrays, concat
+
+If all csv → concat arrays by rows; if mixed types, coerce to text and join
+
+Compose userContent = { instructions: string[], input: {type,data}, expectations }
+expectations = 'Return strictly valid JSON.' if JSON mode
+
+Call OpenAI-compatible API with:
+
+{
+  "model": "<model>",
+  "temperature": <temperature>,
+  "max_tokens": <maxTokens>,
+  "response_format": jsonMode ? { "type": "json_object" } : undefined,
+  "messages": [
+    { "role": "system", "content": "You are a precise processing unit. Obey instruction lines in order. If a later line conflicts, prefer the later line. Be concise. If input is CSV, treat it as an array of objects." },
+    { "role": "user", "content": JSON.stringify(userContent) }
+  ]
+}
+
+
+Update node status, store output as text (if JSON mode, still store string content; show a JSON preview if parseable).
+
+For OutputCard: merge upstream results using same rule and render text.
+
+Parallel fan-out works automatically (a node’s output can feed several downstream nodes).
+
+Concurrency: Evaluate nodes whose dependencies have results. A simple worker pool is fine (e.g., 3 at a time).
+
+Data Model
+type Payload =
+  | { type: 'text'; data: string }
+  | { type: 'json'; data: unknown }
+  | { type: 'csv'; data: Record<string,string>[] };
+
+type NodeCommon = {
+  id: string;
+  type: 'inputCircle'|'processorBox'|'outputCard';
+  position: { x: number; y: number };
+  data: any;
+};
+
+type InputCircleData = {
+  mode: 'text'|'json'|'csv';
+  text?: string;
+  jsonRaw?: string; // raw for editing; parsed on run
+  csvHeader?: string[];
+  csvRows?: Record<string,string>[];
+};
+
+type Instruction = { id: string; text: string; enabled: boolean };
+type ProcessorData = {
+  instructions: Instruction[];
+  model?: string; temperature?: number; maxTokens?: number; jsonMode?: boolean;
+  baseUrl?: string; apiKey?: string; // optional override
+  lastStatus?: 'idle'|'running'|'done'|'error';
+  lastError?: string;
+  lastOutput?: string; // store raw text
+};
+
+type OutputCardData = {
+  lastMerged?: string;
+};
+
+type Edge = { id: string; source: string; target: string };
+
+Packages to Install
+npm i react react-dom reactflow papaparse lucide-react
+npm i -D typescript vite @types/react @types/react-dom tailwindcss postcss autoprefixer
+
+
+(Initialize Tailwind; set up shadcn/ui minimally.)
+
+File Structure
+src/
+  main.tsx
+  App.tsx
+  flow/Canvas.tsx
+  flow/nodes/InputCircle.tsx
+  flow/nodes/ProcessorBox.tsx
+  flow/nodes/OutputCard.tsx
+  flow/runner.ts
+  lib/openaiClient.ts
+  lib/storage.ts
+  lib/csv.ts
+  lib/merge.ts
+  ui/SettingsSheet.tsx
+  ui/Toasts.tsx
+
+Critical Implementation Notes
+
+React Flow custom nodes:
+
+Each node renders a small gear/edit button that opens a Sheet for full controls (instructions list UI identical to prior app).
+
+Node handles (ports) on left/right: InputCircle has a source handle; OutputCard has a target handle; ProcessorBox has both.
+
+Local persistence: save graph (nodes, edges) in localStorage (pu_canvas_graph_v1).
+
+Mock mode (no API key): wait ~600–800ms and return:
+
+MOCK OUTPUT
+
+Would POST {baseUrl}/v1/chat/completions
+model={model}, temperature={temperature}, maxTokens={maxTokens}, jsonMode={jsonMode}
+userContent: <first 500 chars>
+
+
+Error handling: show a red status chip and keep error text in node lastError (expandable).
+
+OutputCard: shows merged upstream payload rendered as text; Copy/Download buttons.
+
+Acceptance Criteria
+
+Canvas UX
+
+Default scene shows one InputCircle (left), one ProcessorBox (center), one OutputCard (right) connected left→right.
+
+Clicking the circle opens input Sheet with Text/JSON/CSV tabs and CSV preview after upload.
+
+Clicking the box opens settings Sheet (instruction list add/enable/reorder/delete, model/temperature/maxTokens/JSON mode).
+
+OutputCard shows text with Copy/Download.
+
+Graph Editing
+
+Add ProcessorBox via “+ Processor” button; drag to position; connect/disconnect edges.
+
+Parallel edges supported: one node can feed multiple downstream nodes.
+
+Run Pipeline
+
+With no API key: node statuses update; outputs are MOCK OUTPUT strings.
+
+With API key: requests sent; processor nodes display finish statuses; OutputCard shows the merged final text.
+
+Mixed node types (fan-in) merge as specified:
+
+text + text → join with \n\n
+
+json + json → shallow-merge or concat arrays
+
+csv + csv → concat row arrays
+
+mixed → coerce non-text to text (JSON.stringify or CSV stringify) before joining
+
+Persistence
+
+Reloading the page restores nodes, edges, and each node’s last settings.
+
+Validation
+
+Cycle detection: attempting to run shows a toast “Graph contains a cycle”.
+
+JSON tab shows invalid state on malformed JSON.
+
+Key Code Snippets (reuse/merge)
+lib/openaiClient.ts
+export async function runProcessor({
+  baseUrl, apiKey, model, temperature, maxTokens, jsonMode, userContent
+}: {
+  baseUrl: string; apiKey?: string; model: string; temperature: number; maxTokens: number; jsonMode: boolean; userContent: unknown;
+}): Promise<string> {
+  const url = `${(baseUrl || 'https://api.openai.com').replace(/\\/$/, '')}/v1/chat/completions`;
+
+  if (!apiKey) {
+    await new Promise(r => setTimeout(r, 700));
+    return `MOCK OUTPUT
+
+Would POST ${url}
+model=${model}, temperature=${temperature}, maxTokens=${maxTokens}, jsonMode=${jsonMode}
+userContent: ${JSON.stringify(userContent).slice(0,500)}…`;
+  }
+
+  const res = await fetch(url, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', 'Authorization': `Bearer ${apiKey}` },
+    body: JSON.stringify({
+      model,
+      temperature,
+      max_tokens: maxTokens,
+      response_format: jsonMode ? { type: 'json_object' } : undefined,
+      messages: [
+        { role: 'system', content: 'You are a precise processing unit. Obey instruction lines in order. If a later line conflicts, prefer the later line. Be concise. If input is CSV, treat it as an array of objects.' },
+        { role: 'user', content: JSON.stringify(userContent) }
+      ]
+    })
+  });
+  if (!res.ok) throw new Error(`API error ${res.status}: ${await res.text()}`);
+  const data = await res.json();
+  return data?.choices?.[0]?.message?.content ?? '';
+}
+
+lib/merge.ts
+import Papa from 'papaparse';
+import type { Payload } from './types';
+
+export function coerceToText(p: Payload): string {
+  if (p.type === 'text') return p.data;
+  if (p.type === 'json') return JSON.stringify(p.data, null, 2);
+  // csv
+  const cols = Object.keys(p.data[0] || {});
+  const csv = Papa.unparse(p.data, { columns: cols });
+  return csv;
+}
+
+export function mergePayloads(inputs: Payload[]): Payload {
+  if (inputs.length === 0) return { type: 'text', data: '' };
+  const types = new Set(inputs.map(i => i.type));
+  if (types.size === 1) {
+    const t = inputs[0].type;
+    if (t === 'text') return { type: 'text', data: inputs.map(i => i.data as string).join('\\n\\n') };
+    if (t === 'json') {
+      const merged: any = {};
+      const allArrays = inputs.every(i => Array.isArray(i.data));
+      if (allArrays) return { type: 'json', data: ([] as any[]).concat(...inputs.map(i => i.data as any[])) };
+      for (const i of inputs) Object.assign(merged, i.data);
+      return { type: 'json', data: merged };
+    }
+    if (t === 'csv') {
+      const rows = ([] as Record<string,string>[]).concat(...inputs.map(i => i.data as any));
+      return { type: 'csv', data: rows };
+    }
+  }
+  // mixed → text
+  return { type: 'text', data: inputs.map(coerceToText).join('\\n\\n') };
+}
+
+flow/runner.ts (topo + execute)
+import { runProcessor } from '../lib/openaiClient';
+import { mergePayloads } from '../lib/merge';
+import type { Payload, ProcessorData, InputCircleData } from '../lib/types';
+
+export async function runPipeline({ nodes, edges, globals }: {
+  nodes: any[], edges: any[],
+  globals: { apiKey?: string; baseUrl: string; model: string; temperature: number; maxTokens: number; jsonMode: boolean }
+}) {
+  const inEdgesByTarget = new Map<string, any[]>();
+  const outEdgesBySource = new Map<string, any[]>();
+  for (const e of edges) {
+    (inEdgesByTarget.get(e.target) || inEdgesByTarget.set(e.target, []).get(e.target)).push(e);
+    (outEdgesBySource.get(e.source) || outEdgesBySource.set(e.source, []).get(e.source)).push(e);
+  }
+
+  const indeg = new Map<string, number>();
+  for (const n of nodes) indeg.set(n.id, (inEdgesByTarget.get(n.id) || []).length);
+
+  // detect cycle with Kahn
+  const q: string[] = nodes.filter(n => (indeg.get(n.id) || 0) === 0).map(n => n.id);
+  const topo: string[] = [];
+  const indegCopy = new Map(indeg);
+  while (q.length) {
+    const v = q.shift()!;
+    topo.push(v);
+    for (const e of outEdgesBySource.get(v) || []) {
+      const t = e.target;
+      indegCopy.set(t, (indegCopy.get(t) || 0) - 1);
+      if ((indegCopy.get(t) || 0) === 0) q.push(t);
+    }
+  }
+  if (topo.length !== nodes.length) throw new Error('Graph contains a cycle');
+
+  const outputs = new Map<string, Payload>();
+
+  const getNode = (id: string) => nodes.find(n => n.id === id)!;
+
+  for (const id of topo) {
+    const n = getNode(id);
+    const inEdges = inEdgesByTarget.get(id) || [];
+    const upstreamPayloads = inEdges.map(e => outputs.get(e.source)).filter(Boolean) as Payload[];
+
+    if (n.type === 'inputCircle') {
+      const d = n.data as InputCircleData;
+      if (d.mode === 'text') outputs.set(id, { type: 'text', data: d.text || '' });
+      else if (d.mode === 'json') outputs.set(id, { type: 'json', data: JSON.parse(d.jsonRaw || '{}') });
+      else outputs.set(id, { type: 'csv', data: d.csvRows || [] });
+      continue;
+    }
+
+    if (n.type === 'processorBox') {
+      const merged = mergePayloads(upstreamPayloads);
+      const pd = n.data as ProcessorData;
+      const apiKey = pd.apiKey || globals.apiKey;
+      const baseUrl = pd.baseUrl || globals.baseUrl;
+      const model = pd.model || globals.model;
+      const temperature = pd.temperature ?? globals.temperature;
+      const maxTokens = pd.maxTokens ?? globals.maxTokens;
+      const jsonMode = pd.jsonMode ?? globals.jsonMode;
+
+      const instructions = (pd.instructions || []).filter(i => i.enabled && i.text.trim()).map(i => i.text);
+      const userContent = { instructions, input: merged, expectations: jsonMode ? 'Return strictly valid JSON.' : '' };
+
+      const content = await runProcessor({ baseUrl, apiKey, model, temperature, maxTokens, jsonMode, userContent });
+      outputs.set(id, { type: 'text', data: content });
+      continue;
+    }
+
+    if (n.type === 'outputCard') {
+      const merged = mergePayloads(upstreamPayloads);
+      outputs.set(id, merged.type === 'text' ? merged : { type: 'text', data: (merged as any).data?.toString?.() || '' });
+    }
+  }
+
+  return outputs;
+}
+
+Styling Notes
+
+Keep nodes visually quiet: matte dark cards, soft radius, slim connectors.
+
+Input = circle with pulse on hover; Processor = simple box; Output = wide card.
+
+Minimal shadows, ample spacing, 12–14px UI labels; 14–16px body.
+
+README (agent should generate)
+
+How to add nodes, connect edges, and run.
+
+How to configure global settings vs per-node overrides.
+
+CSV/JSON/Text handling rules + merging logic.
+
+Mock mode, persistence, cycle errors.
