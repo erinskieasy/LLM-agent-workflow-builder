@@ -31,7 +31,7 @@ export function ProcessorSheet({ isOpen, onClose, nodeId, data }: ProcessorSheet
   
   const [title, setTitle] = useState(data.title || 'Processing Unit');
   const [instructions, setInstructions] = useState<Instruction[]>(data.instructions || []);
-  const [model, setModel] = useState(data.model || '');
+  const [model, setModel] = useState(data.model || 'default');
   const [temperature, setTemperature] = useState([data.temperature || 0.7]);
   const [maxTokens, setMaxTokens] = useState(data.maxTokens || 4096);
   const [jsonMode, setJsonMode] = useState(data.jsonMode || false);
@@ -69,7 +69,7 @@ export function ProcessorSheet({ isOpen, onClose, nodeId, data }: ProcessorSheet
       ...data,
       title,
       instructions,
-      model: model || undefined,
+      model: model === 'default' ? undefined : model || undefined,
       temperature: temperature[0],
       maxTokens,
       jsonMode,
@@ -184,7 +184,7 @@ export function ProcessorSheet({ isOpen, onClose, nodeId, data }: ProcessorSheet
                   <SelectValue placeholder="Use global default" />
                 </SelectTrigger>
                 <SelectContent>
-                  <SelectItem value="">Use global default</SelectItem>
+                  <SelectItem value="default">Use global default</SelectItem>
                   <SelectItem value="gpt-4o">gpt-4o</SelectItem>
                   <SelectItem value="gpt-4o-mini">gpt-4o-mini</SelectItem>
                   <SelectItem value="gpt-3.5-turbo">gpt-3.5-turbo</SelectItem>
