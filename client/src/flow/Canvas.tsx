@@ -31,6 +31,8 @@ interface CanvasProps {
   globals: GlobalSettings;
   onRunPipeline: () => void;
   onAddProcessor: () => void;
+  onAddInput: () => void;
+  onAddOutput: () => void;
 }
 
 const defaultNodes: Node[] = [
@@ -79,7 +81,7 @@ const defaultEdges: Edge[] = [
   },
 ];
 
-export function Canvas({ globals, onRunPipeline, onAddProcessor }: CanvasProps) {
+export function Canvas({ globals, onRunPipeline, onAddProcessor, onAddInput, onAddOutput }: CanvasProps) {
   const [nodes, setNodes, onNodesChange] = useNodesState(defaultNodes);
   const [edges, setEdges, onEdgesChange] = useEdgesState(defaultEdges);
   const [isRunning, setIsRunning] = useState(false);
@@ -188,6 +190,35 @@ export function Canvas({ globals, onRunPipeline, onAddProcessor }: CanvasProps) 
     onAddProcessor();
   };
 
+  const handleAddInput = () => {
+    const newId = `input-${Date.now()}`;
+    const newNode: Node = {
+      id: newId,
+      type: 'inputCircle',
+      position: { x: Math.random() * 100 + 50, y: Math.random() * 200 + 100 },
+      data: {
+        mode: 'text',
+        text: '',
+      },
+    };
+
+    setNodes((nds) => [...nds, newNode]);
+    onAddInput();
+  };
+
+  const handleAddOutput = () => {
+    const newId = `output-${Date.now()}`;
+    const newNode: Node = {
+      id: newId,
+      type: 'outputCard',
+      position: { x: Math.random() * 200 + 500, y: Math.random() * 200 + 100 },
+      data: {},
+    };
+
+    setNodes((nds) => [...nds, newNode]);
+    onAddOutput();
+  };
+
   return (
     <div className="w-full h-full">
       <ReactFlow
@@ -218,6 +249,16 @@ export function Canvas({ globals, onRunPipeline, onAddProcessor }: CanvasProps) 
         onClick={handleAddProcessor}
         className="hidden"
         data-testid="button-add-processor-hidden"
+      />
+      <button
+        onClick={handleAddInput}
+        className="hidden"
+        data-testid="button-add-input-hidden"
+      />
+      <button
+        onClick={handleAddOutput}
+        className="hidden"
+        data-testid="button-add-output-hidden"
       />
     </div>
   );

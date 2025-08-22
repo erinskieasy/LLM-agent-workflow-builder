@@ -44,6 +44,20 @@ export default function CanvasPage() {
     });
   };
 
+  const handleAddOutput = () => {
+    toast({
+      title: "Output card added",
+      description: "New output card has been added to the canvas.",
+    });
+  };
+
+  const handleAddInput = () => {
+    toast({
+      title: "Input circle added",
+      description: "New input circle has been added to the canvas.",
+    });
+  };
+
   // Trigger actions in Canvas component via hidden buttons
   const triggerRunPipeline = () => {
     const button = document.querySelector('[data-testid="button-run-pipeline-hidden"]') as HTMLButtonElement;
@@ -52,6 +66,16 @@ export default function CanvasPage() {
 
   const triggerAddProcessor = () => {
     const button = document.querySelector('[data-testid="button-add-processor-hidden"]') as HTMLButtonElement;
+    if (button) button.click();
+  };
+
+  const triggerAddInput = () => {
+    const button = document.querySelector('[data-testid="button-add-input-hidden"]') as HTMLButtonElement;
+    if (button) button.click();
+  };
+
+  const triggerAddOutput = () => {
+    const button = document.querySelector('[data-testid="button-add-output-hidden"]') as HTMLButtonElement;
     if (button) button.click();
   };
 
@@ -80,6 +104,24 @@ export default function CanvasPage() {
           >
             <Plus className="w-4 h-4 mr-2" />
             Add Processor
+          </Button>
+          <Button
+            onClick={triggerAddInput}
+            variant="outline"
+            className="bg-gray-100 text-gray-700 hover:bg-gray-200"
+            data-testid="button-add-input"
+          >
+            <Plus className="w-4 h-4 mr-2" />
+            Add Input
+          </Button>
+          <Button
+            onClick={triggerAddOutput}
+            variant="outline"
+            className="bg-gray-100 text-gray-700 hover:bg-gray-200"
+            data-testid="button-add-output"
+          >
+            <Plus className="w-4 h-4 mr-2" />
+            Add Output
           </Button>
         </div>
         
@@ -111,6 +153,8 @@ export default function CanvasPage() {
           globals={settings}
           onRunPipeline={handleRunPipeline}
           onAddProcessor={handleAddProcessor}
+          onAddInput={handleAddInput}
+          onAddOutput={handleAddOutput}
         />
       </div>
 
