@@ -5,11 +5,13 @@ import { Toaster } from "@/components/ui/toaster";
 import { TooltipProvider } from "@/components/ui/tooltip";
 import NotFound from "@/pages/not-found";
 import Canvas from "@/pages/canvas";
+import Deploy from "@/pages/deploy";
 
 function Router() {
   return (
     <Switch>
       <Route path="/" component={Canvas} />
+      <Route path="/deploy" component={Deploy} />
       <Route component={NotFound} />
     </Switch>
   );

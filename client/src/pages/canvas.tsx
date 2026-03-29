@@ -1,5 +1,6 @@
 import { useState, useEffect } from 'react';
-import { Play, Plus, Settings } from 'lucide-react';
+import { Play, Plus, Settings, Rocket } from 'lucide-react';
+import { useLocation } from 'wouter';
 import { Button } from '@/components/ui/button';
 import { Canvas } from '../flow/Canvas';
 import { SettingsSheet } from '../components/SettingsSheet';
@@ -8,6 +9,7 @@ import { useToast } from '../hooks/use-toast';
 import type { GlobalSettings } from '../lib/types';
 
 export default function CanvasPage() {
+  const [, navigate] = useLocation();
   const [settings, setSettings] = useState<GlobalSettings>(defaultSettings);
   const [isSettingsOpen, setIsSettingsOpen] = useState(false);
   const [isRunning, setIsRunning] = useState(false);
@@ -94,7 +96,15 @@ export default function CanvasPage() {
             data-testid="button-run-pipeline"
           >
             <Play className="w-4 h-4 mr-2" />
-            {isRunning ? 'Running...' : 'Run Pipeline'}
+            {isRunning ? 'Running...' : 'Test Pipeline'}
+          </Button>
+          <Button
+            onClick={() => navigate('/deploy')}
+            className="bg-green-600 text-white hover:bg-green-700"
+            data-testid="button-deploy-pipeline"
+          >
+            <Rocket className="w-4 h-4 mr-2" />
+            Deploy Pipeline
           </Button>
           <Button
             onClick={triggerAddProcessor}
