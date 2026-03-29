@@ -1,12 +1,12 @@
 import { useState } from 'react';
 import { Handle, Position, useReactFlow, type NodeProps } from 'reactflow';
-import { Settings, Check, X, Trash2 } from 'lucide-react';
+import { Settings, Check, X, Copy } from 'lucide-react';
 import { ProcessorSheet } from '../../components/ProcessorSheet';
 import type { ProcessorData } from '../../lib/types';
 
 export function ProcessorBox({ data, id }: NodeProps<ProcessorData>) {
   const [isSheetOpen, setIsSheetOpen] = useState(false);
-  const { setNodes, setEdges } = useReactFlow();
+  const { setNodes, setEdges, getNode } = useReactFlow();
 
   const getStatusChip = () => {
     const status = data.lastStatus || 'idle';
@@ -33,18 +33,53 @@ export function ProcessorBox({ data, id }: NodeProps<ProcessorData>) {
     setEdges((eds) => eds.filter((e) => e.source !== id && e.target !== id));
   };
 
+  const handleDuplicate = (e: React.MouseEvent) => {
+    e.stopPropagation();
+    const current = getNode(id);
+    if (!current) return;
+    const newId = `proc-${Date.now()}`;
+    const clonedData = {
+      ...current.data,
+      instructions: (current.data as ProcessorData).instructions?.map((i: any) => ({
+        ...i,
+        id: `instr-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
+      })),
+      lastStatus: undefined,
+      lastError: undefined,
+      lastOutput: undefined,
+    };
+    setNodes((nds) => [
+      ...nds,
+      {
+        ...current,
+        id: newId,
+        position: { x: current.position.x + 50, y: current.position.y + 50 },
+        data: clonedData,
+        selected: false,
+      },
+    ]);
+  };
+
   return (
     <>
       <div
         className="w-60 p-4 custom-node relative"
         data-testid={`node-processor-${id}`}
       >
-        <button
-          onClick={handleDelete}
-          className="node-delete-btn absolute -top-2 -right-2 w-5 h-5 bg-red-500 hover:bg-red-600 text-white rounded-full flex items-center justify-center z-10 shadow-sm"
-        >
-          <X className="w-3 h-3" />
-        </button>
+        <div className="node-action-btns absolute -top-2 -right-2 flex space-x-1 z-10">
+          <button
+            onClick={handleDuplicate}
+            className="node-delete-btn w-5 h-5 bg-blue-500 hover:bg-blue-600 text-white rounded-full flex items-center justify-center shadow-sm"
+          >
+            <Copy className="w-3 h-3" />
+          </button>
+          <button
+            onClick={handleDelete}
+            className="node-delete-btn w-5 h-5 bg-red-500 hover:bg-red-600 text-white rounded-full flex items-center justify-center shadow-sm"
+          >
+            <X className="w-3 h-3" />
+          </button>
+        </div>
         <div className="flex items-center justify-between mb-3">
           <div>
             <h3 className="font-medium text-gray-900 text-sm">

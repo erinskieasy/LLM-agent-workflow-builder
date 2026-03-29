@@ -1,12 +1,12 @@
 import { Handle, Position, useReactFlow, type NodeProps } from 'reactflow';
-import { Copy, Download, X } from 'lucide-react';
+import { Copy, Download, X, ClipboardCopy } from 'lucide-react';
 import { Button } from '../../components/ui/button';
 import { useToast } from '../../hooks/use-toast';
 import type { OutputCardData } from '../../lib/types';
 
 export function OutputCard({ data, id }: NodeProps<OutputCardData>) {
   const { toast } = useToast();
-  const { setNodes, setEdges } = useReactFlow();
+  const { setNodes, setEdges, getNode } = useReactFlow();
   
   const content = data.lastMerged || '';
   const isEmpty = !content.trim();
@@ -54,6 +54,23 @@ export function OutputCard({ data, id }: NodeProps<OutputCardData>) {
     setEdges((eds) => eds.filter((e) => e.source !== id && e.target !== id));
   };
 
+  const handleDuplicate = (e: React.MouseEvent) => {
+    e.stopPropagation();
+    const current = getNode(id);
+    if (!current) return;
+    const newId = `output-${Date.now()}`;
+    setNodes((nds) => [
+      ...nds,
+      {
+        ...current,
+        id: newId,
+        position: { x: current.position.x + 50, y: current.position.y + 50 },
+        data: { ...current.data, lastMerged: undefined, lastStatus: undefined },
+        selected: false,
+      },
+    ]);
+  };
+
   const getStatusColor = () => {
     if (data.lastStatus === 'done') return 'bg-green-100 text-green-800';
     if (data.lastStatus === 'running') return 'bg-yellow-100 text-yellow-800';
@@ -66,12 +83,20 @@ export function OutputCard({ data, id }: NodeProps<OutputCardData>) {
       className="w-80 p-4 custom-node relative"
       data-testid={`node-output-${id}`}
     >
-      <button
-        onClick={handleDelete}
-        className="node-delete-btn absolute -top-2 -right-2 w-5 h-5 bg-red-500 hover:bg-red-600 text-white rounded-full flex items-center justify-center z-10 shadow-sm"
-      >
-        <X className="w-3 h-3" />
-      </button>
+      <div className="node-action-btns absolute -top-2 -right-2 flex space-x-1 z-10">
+        <button
+          onClick={handleDuplicate}
+          className="node-delete-btn w-5 h-5 bg-blue-500 hover:bg-blue-600 text-white rounded-full flex items-center justify-center shadow-sm"
+        >
+          <ClipboardCopy className="w-3 h-3" />
+        </button>
+        <button
+          onClick={handleDelete}
+          className="node-delete-btn w-5 h-5 bg-red-500 hover:bg-red-600 text-white rounded-full flex items-center justify-center shadow-sm"
+        >
+          <X className="w-3 h-3" />
+        </button>
+      </div>
       <div className="flex items-center justify-between mb-3">
         <h3 className="font-medium text-gray-900 text-sm">Output Results</h3>
         <div className="flex items-center space-x-2">
