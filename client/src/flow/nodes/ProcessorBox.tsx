@@ -1,15 +1,16 @@
 import { useState } from 'react';
-import { Handle, Position, type NodeProps } from 'reactflow';
-import { Settings, Check, X } from 'lucide-react';
+import { Handle, Position, useReactFlow, type NodeProps } from 'reactflow';
+import { Settings, Check, X, Trash2 } from 'lucide-react';
 import { ProcessorSheet } from '../../components/ProcessorSheet';
 import type { ProcessorData } from '../../lib/types';
 
 export function ProcessorBox({ data, id }: NodeProps<ProcessorData>) {
   const [isSheetOpen, setIsSheetOpen] = useState(false);
+  const { setNodes, setEdges } = useReactFlow();
 
   const getStatusChip = () => {
     const status = data.lastStatus || 'idle';
-    const colors = {
+    const colors: Record<string, string> = {
       idle: 'bg-gray-100 text-gray-600',
       running: 'bg-yellow-100 text-yellow-800 animate-pulse-slow',
       done: 'bg-green-100 text-green-800',
@@ -17,21 +18,33 @@ export function ProcessorBox({ data, id }: NodeProps<ProcessorData>) {
     };
 
     return (
-      <span className={`status-chip ${colors[status]}`}>
+      <span className={`status-chip ${colors[status] || colors.idle}`}>
         {status}
       </span>
     );
   };
 
-  const activeInstructions = data.instructions?.filter(i => i.enabled) || [];
+  const activeInstructions = data.instructions?.filter((i: any) => i.enabled) || [];
   const totalInstructions = data.instructions?.length || 0;
+
+  const handleDelete = (e: React.MouseEvent) => {
+    e.stopPropagation();
+    setNodes((nds) => nds.filter((n) => n.id !== id));
+    setEdges((eds) => eds.filter((e) => e.source !== id && e.target !== id));
+  };
 
   return (
     <>
       <div
-        className="w-60 p-4 custom-node"
+        className="w-60 p-4 custom-node relative"
         data-testid={`node-processor-${id}`}
       >
+        <button
+          onClick={handleDelete}
+          className="node-delete-btn absolute -top-2 -right-2 w-5 h-5 bg-red-500 hover:bg-red-600 text-white rounded-full flex items-center justify-center z-10 shadow-sm"
+        >
+          <X className="w-3 h-3" />
+        </button>
         <div className="flex items-center justify-between mb-3">
           <div>
             <h3 className="font-medium text-gray-900 text-sm">
@@ -58,7 +71,7 @@ export function ProcessorBox({ data, id }: NodeProps<ProcessorData>) {
             Instructions ({activeInstructions.length}/{totalInstructions} active)
           </div>
           
-          {data.instructions?.slice(0, 3).map((instruction, index) => (
+          {data.instructions?.slice(0, 3).map((instruction: any, index: number) => (
             <div
               key={instruction.id}
               className={`instruction-item ${!instruction.enabled ? 'disabled' : ''}`}

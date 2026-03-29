@@ -1,11 +1,12 @@
-import { Handle, Position, type NodeProps } from 'reactflow';
-import { Copy, Download } from 'lucide-react';
+import { Handle, Position, useReactFlow, type NodeProps } from 'reactflow';
+import { Copy, Download, X } from 'lucide-react';
 import { Button } from '../../components/ui/button';
 import { useToast } from '../../hooks/use-toast';
 import type { OutputCardData } from '../../lib/types';
 
 export function OutputCard({ data, id }: NodeProps<OutputCardData>) {
   const { toast } = useToast();
+  const { setNodes, setEdges } = useReactFlow();
   
   const content = data.lastMerged || '';
   const isEmpty = !content.trim();
@@ -47,6 +48,12 @@ export function OutputCard({ data, id }: NodeProps<OutputCardData>) {
     });
   };
 
+  const handleDelete = (e: React.MouseEvent) => {
+    e.stopPropagation();
+    setNodes((nds) => nds.filter((n) => n.id !== id));
+    setEdges((eds) => eds.filter((e) => e.source !== id && e.target !== id));
+  };
+
   const getStatusColor = () => {
     if (data.lastStatus === 'done') return 'bg-green-100 text-green-800';
     if (data.lastStatus === 'running') return 'bg-yellow-100 text-yellow-800';
@@ -56,9 +63,15 @@ export function OutputCard({ data, id }: NodeProps<OutputCardData>) {
 
   return (
     <div
-      className="w-80 p-4 custom-node"
+      className="w-80 p-4 custom-node relative"
       data-testid={`node-output-${id}`}
     >
+      <button
+        onClick={handleDelete}
+        className="node-delete-btn absolute -top-2 -right-2 w-5 h-5 bg-red-500 hover:bg-red-600 text-white rounded-full flex items-center justify-center z-10 shadow-sm"
+      >
+        <X className="w-3 h-3" />
+      </button>
       <div className="flex items-center justify-between mb-3">
         <h3 className="font-medium text-gray-900 text-sm">Output Results</h3>
         <div className="flex items-center space-x-2">

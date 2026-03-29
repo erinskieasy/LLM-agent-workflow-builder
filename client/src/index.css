@@ -245,6 +245,16 @@
   background: hsl(220 14% 94%);
 }
 
+/* Node delete button - show on hover */
+.custom-node .node-delete-btn {
+  opacity: 0;
+  transition: opacity 0.15s ease;
+}
+
+.custom-node:hover .node-delete-btn {
+  opacity: 1;
+}
+
 /* Drag handle styles */
 .drag-handle {
   cursor: grab;
