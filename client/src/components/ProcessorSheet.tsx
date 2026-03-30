@@ -1,4 +1,4 @@
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useRef } from 'react';
 import { useReactFlow } from 'reactflow';
 import {
   Sheet,
@@ -38,6 +38,9 @@ export function ProcessorSheet({ isOpen, onClose, nodeId, data }: ProcessorSheet
   const [baseUrl, setBaseUrl] = useState(data.baseUrl || '');
   const [apiKey, setApiKey] = useState(data.apiKey || '');
 
+  const [dragIndex, setDragIndex] = useState<number | null>(null);
+  const [dragOverIndex, setDragOverIndex] = useState<number | null>(null);
+
   const addInstruction = () => {
     const newInstruction: Instruction = {
       id: Date.now().toString(),
@@ -57,11 +60,24 @@ export function ProcessorSheet({ isOpen, onClose, nodeId, data }: ProcessorSheet
     setInstructions(instructions.filter(inst => inst.id !== id));
   };
 
-  const moveInstruction = (fromIndex: number, toIndex: number) => {
-    const newInstructions = [...instructions];
-    const [moved] = newInstructions.splice(fromIndex, 1);
-    newInstructions.splice(toIndex, 0, moved);
-    setInstructions(newInstructions);
+  const handleDragStart = (index: number) => {
+    setDragIndex(index);
+  };
+
+  const handleDragOver = (e: React.DragEvent, index: number) => {
+    e.preventDefault();
+    setDragOverIndex(index);
+  };
+
+  const handleDragEnd = () => {
+    if (dragIndex !== null && dragOverIndex !== null && dragIndex !== dragOverIndex) {
+      const newInstructions = [...instructions];
+      const [moved] = newInstructions.splice(dragIndex, 1);
+      newInstructions.splice(dragOverIndex, 0, moved);
+      setInstructions(newInstructions);
+    }
+    setDragIndex(null);
+    setDragOverIndex(null);
   };
 
   const handleApply = () => {
@@ -102,7 +118,6 @@ export function ProcessorSheet({ isOpen, onClose, nodeId, data }: ProcessorSheet
         </SheetHeader>
 
         <div className="mt-6 space-y-6">
-          {/* Basic Settings */}
           <div className="space-y-4">
             <div>
               <Label htmlFor="processor-title">Title</Label>
@@ -117,7 +132,6 @@ export function ProcessorSheet({ isOpen, onClose, nodeId, data }: ProcessorSheet
             </div>
           </div>
 
-          {/* Instructions */}
           <div className="space-y-4">
             <div className="flex items-center justify-between">
               <Label>Instructions</Label>
@@ -136,10 +150,20 @@ export function ProcessorSheet({ isOpen, onClose, nodeId, data }: ProcessorSheet
               {instructions.map((instruction, index) => (
                 <div
                   key={instruction.id}
-                  className="flex items-start space-x-2 p-2 border rounded-lg"
+                  draggable
+                  onDragStart={() => handleDragStart(index)}
+                  onDragOver={(e) => handleDragOver(e, index)}
+                  onDragEnd={handleDragEnd}
+                  className={`flex items-start space-x-2 p-2 border rounded-lg transition-all ${
+                    dragIndex === index ? 'opacity-40 scale-95' : ''
+                  } ${
+                    dragOverIndex === index && dragIndex !== index
+                      ? 'border-blue-400 bg-blue-50'
+                      : ''
+                  }`}
                 >
                   <div className="flex flex-col items-center space-y-1 mt-1">
-                    <GripVertical className="w-4 h-4 text-gray-400 cursor-move" />
+                    <GripVertical className="w-4 h-4 text-gray-400 cursor-grab active:cursor-grabbing" />
                     <Switch
                       checked={instruction.enabled}
                       onCheckedChange={(checked) => 
@@ -173,7 +197,6 @@ export function ProcessorSheet({ isOpen, onClose, nodeId, data }: ProcessorSheet
             </div>
           </div>
 
-          {/* Model Settings */}
           <div className="space-y-4">
             <Label className="text-sm font-medium">Model Settings</Label>
             
@@ -228,7 +251,6 @@ export function ProcessorSheet({ isOpen, onClose, nodeId, data }: ProcessorSheet
             </div>
           </div>
 
-          {/* API Override */}
           <div className="space-y-4">
             <Label className="text-sm font-medium">API Override (optional)</Label>
             
@@ -258,7 +280,6 @@ export function ProcessorSheet({ isOpen, onClose, nodeId, data }: ProcessorSheet
             </div>
           </div>
 
-          {/* Error Display */}
           {data.lastError && (
             <div className="p-3 bg-red-50 border border-red-200 rounded-lg">
               <Label className="text-sm font-medium text-red-800">Last Error</Label>
