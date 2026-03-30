@@ -1,5 +1,7 @@
-import { type User, type InsertUser, type SavedCanvas, type InsertCanvas, type GlobalConfig } from "@shared/schema";
-import { randomUUID } from "crypto";
+import { eq, desc } from "drizzle-orm";
+import { db } from "./db";
+import { users, savedCanvases, globalConfig } from "@shared/schema";
+import type { User, InsertUser, SavedCanvas, InsertCanvas, GlobalConfig } from "@shared/schema";
 
 export interface IStorage {
   getUser(id: string): Promise<User | undefined>;
@@ -16,86 +18,71 @@ export interface IStorage {
   saveGlobalConfig(settings: unknown): Promise<GlobalConfig>;
 }
 
-export class MemStorage implements IStorage {
-  private users: Map<string, User>;
-  private canvases: Map<string, SavedCanvas>;
-  private config: GlobalConfig | undefined;
-
-  constructor() {
-    this.users = new Map();
-    this.canvases = new Map();
-  }
-
+export class DatabaseStorage implements IStorage {
   async getUser(id: string): Promise<User | undefined> {
-    return this.users.get(id);
+    const [user] = await db.select().from(users).where(eq(users.id, id));
+    return user;
   }
 
   async getUserByUsername(username: string): Promise<User | undefined> {
-    return Array.from(this.users.values()).find(
-      (user) => user.username === username,
-    );
+    const [user] = await db.select().from(users).where(eq(users.username, username));
+    return user;
   }
 
   async createUser(insertUser: InsertUser): Promise<User> {
-    const id = randomUUID();
-    const user: User = { ...insertUser, id };
-    this.users.set(id, user);
+    const [user] = await db.insert(users).values(insertUser).returning();
     return user;
   }
 
   async listCanvases(): Promise<SavedCanvas[]> {
-    return Array.from(this.canvases.values()).sort(
-      (a, b) => new Date(b.updatedAt).getTime() - new Date(a.updatedAt).getTime()
-    );
+    return db.select().from(savedCanvases).orderBy(desc(savedCanvases.updatedAt));
   }
 
   async getCanvas(id: string): Promise<SavedCanvas | undefined> {
-    return this.canvases.get(id);
+    const [canvas] = await db.select().from(savedCanvases).where(eq(savedCanvases.id, id));
+    return canvas;
   }
 
   async createCanvas(insert: InsertCanvas): Promise<SavedCanvas> {
-    const id = randomUUID();
-    const now = new Date();
-    const canvas: SavedCanvas = {
-      id,
-      name: insert.name,
-      nodes: insert.nodes,
-      edges: insert.edges,
-      createdAt: now,
-      updatedAt: now,
-    };
-    this.canvases.set(id, canvas);
+    const [canvas] = await db.insert(savedCanvases).values(insert).returning();
     return canvas;
   }
 
   async updateCanvas(id: string, update: Partial<InsertCanvas>): Promise<SavedCanvas | undefined> {
-    const existing = this.canvases.get(id);
-    if (!existing) return undefined;
-    const updated: SavedCanvas = {
-      ...existing,
-      ...update,
-      updatedAt: new Date(),
-    };
-    this.canvases.set(id, updated);
-    return updated;
+    const [canvas] = await db
+      .update(savedCanvases)
+      .set({ ...update, updatedAt: new Date() })
+      .where(eq(savedCanvases.id, id))
+      .returning();
+    return canvas;
   }
 
   async deleteCanvas(id: string): Promise<boolean> {
-    return this.canvases.delete(id);
+    const result = await db.delete(savedCanvases).where(eq(savedCanvases.id, id)).returning();
+    return result.length > 0;
   }
 
   async getGlobalConfig(): Promise<GlobalConfig | undefined> {
-    return this.config;
+    const [config] = await db.select().from(globalConfig).where(eq(globalConfig.id, 'default'));
+    return config;
   }
 
   async saveGlobalConfig(settings: unknown): Promise<GlobalConfig> {
-    this.config = {
-      id: 'default',
-      settings,
-      updatedAt: new Date(),
-    };
-    return this.config;
+    const existing = await this.getGlobalConfig();
+    if (existing) {
+      const [config] = await db
+        .update(globalConfig)
+        .set({ settings, updatedAt: new Date() })
+        .where(eq(globalConfig.id, 'default'))
+        .returning();
+      return config;
+    }
+    const [config] = await db
+      .insert(globalConfig)
+      .values({ id: 'default', settings })
+      .returning();
+    return config;
   }
 }
 
-export const storage = new MemStorage();
+export const storage = new DatabaseStorage();
