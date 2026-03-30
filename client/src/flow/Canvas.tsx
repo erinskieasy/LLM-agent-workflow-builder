@@ -1,4 +1,4 @@
-import { useCallback, useState, useEffect } from 'react';
+import { useCallback, useState, useEffect, useImperativeHandle, forwardRef } from 'react';
 import ReactFlow, {
   Background,
   Controls,
@@ -33,6 +33,11 @@ interface CanvasProps {
   onAddProcessor: () => void;
   onAddInput: () => void;
   onAddOutput: () => void;
+}
+
+export interface CanvasHandle {
+  getGraph: () => { nodes: CustomNode[]; edges: CustomEdge[] };
+  loadGraphData: (nodes: Node[], edges: Edge[]) => void;
 }
 
 const defaultNodes: Node[] = [
@@ -81,13 +86,26 @@ const defaultEdges: Edge[] = [
   },
 ];
 
-export function Canvas({ globals, onRunPipeline, onAddProcessor, onAddInput, onAddOutput }: CanvasProps) {
+export const Canvas = forwardRef<CanvasHandle, CanvasProps>(function Canvas(
+  { globals, onRunPipeline, onAddProcessor, onAddInput, onAddOutput },
+  ref
+) {
   const [nodes, setNodes, onNodesChange] = useNodesState(defaultNodes);
   const [edges, setEdges, onEdgesChange] = useEdgesState(defaultEdges);
   const [isRunning, setIsRunning] = useState(false);
   const { toast } = useToast();
 
-  // Load saved graph on mount
+  useImperativeHandle(ref, () => ({
+    getGraph: () => ({
+      nodes: nodes as CustomNode[],
+      edges: edges as CustomEdge[],
+    }),
+    loadGraphData: (newNodes: Node[], newEdges: Edge[]) => {
+      setNodes(newNodes);
+      setEdges(newEdges);
+    },
+  }));
+
   useEffect(() => {
     const saved = loadGraph();
     if (saved) {
@@ -96,7 +114,6 @@ export function Canvas({ globals, onRunPipeline, onAddProcessor, onAddInput, onA
     }
   }, [setNodes, setEdges]);
 
-  // Save graph when nodes or edges change
   useEffect(() => {
     const timeout = setTimeout(() => {
       saveGraph({ nodes: nodes as CustomNode[], edges: edges as CustomEdge[] });
@@ -131,7 +148,6 @@ export function Canvas({ globals, onRunPipeline, onAddProcessor, onAddInput, onA
                   lastError: error,
                 };
                 
-                // For output cards, also set lastMerged
                 if (node.type === 'outputCard' && output) {
                   updatedData.lastMerged = output;
                 }
@@ -238,7 +254,6 @@ export function Canvas({ globals, onRunPipeline, onAddProcessor, onAddInput, onA
         <MiniMap />
       </ReactFlow>
       
-      {/* Hidden buttons to trigger actions from parent */}
       <button
         onClick={handleRunPipeline}
         disabled={isRunning}
@@ -262,4 +277,4 @@ export function Canvas({ globals, onRunPipeline, onAddProcessor, onAddInput, onA
       />
     </div>
   );
-}
+});

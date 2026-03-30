@@ -16,9 +16,9 @@ Preferred communication style: Simple, everyday language.
 
 **Canvas/Flow Interface**: React Flow (@xyflow/react) for the node-based visual interface, allowing users to create, connect, and manipulate processing nodes
 
-**State Management**: React hooks for local state management with localStorage for persistence of graph data and global settings
+**State Management**: React hooks for local state management with localStorage for persistence of graph data and global settings. Canvas ref (forwardRef/useImperativeHandle) exposes getGraph() and loadGraphData() to the parent page.
 
-**Routing**: Wouter for lightweight client-side routing
+**Routing**: Wouter for lightweight client-side routing. Pages: `/` (canvas), `/deploy` (chat interface)
 
 **Data Fetching**: TanStack React Query for API state management and caching
 
@@ -28,36 +28,42 @@ Preferred communication style: Simple, everyday language.
 
 **Development Setup**: Custom Vite integration for development mode with middleware support
 
-**Storage Interface**: Abstracted storage layer with in-memory implementation (MemStorage) for user data, designed to be easily swapped for database implementations
+**Storage Interface**: Abstracted storage layer with in-memory implementation (MemStorage) for user data, saved canvases, and global config
 
 **Route Structure**: Modular route registration system with centralized error handling
+
+**API Endpoints**:
+- `GET/POST /api/canvases` - List and create saved canvases
+- `GET/PATCH/DELETE /api/canvases/:id` - Get, update, delete a saved canvas
+- `GET/PUT /api/config` - Get and save global configuration/settings
 
 ## Data Storage Solutions
 
 **Database ORM**: Drizzle ORM configured for PostgreSQL with Neon Database (@neondatabase/serverless) as the serverless database provider
 
-**Schema Management**: Centralized schema definitions in shared directory with Zod validation for type safety
+**Schema Management**: Centralized schema definitions in shared directory with Zod validation for type safety. Tables: users, saved_canvases (name, nodes jsonb, edges jsonb, timestamps), global_config (settings jsonb)
 
-**Local Persistence**: localStorage for client-side persistence of canvas graphs and user settings
+**Local Persistence**: localStorage for client-side persistence of canvas graphs and user settings (synced with server)
 
-**Session Management**: Session storage using connect-pg-simple for PostgreSQL-backed sessions
+## Node Types
 
-## Authentication and Authorization
+- **InputCircle**: Data source node supporting text, JSON, and CSV input modes
+- **ProcessorBox**: AI processing node with configurable instructions (drag-to-reorder), model selection, temperature, max tokens, JSON mode, and optional API override
+- **OutputCard**: Result display node with copy-to-clipboard and download functionality
 
-**User Schema**: Basic user authentication system with username/password stored in PostgreSQL
+Each node has hover-visible action buttons: duplicate (blue) and delete (red).
 
-**Session Management**: Express sessions with PostgreSQL storage backend
+## Pages
 
-**Password Security**: Secure password handling (implementation details in backend storage layer)
+- **Canvas Page** (`/`): Main workflow editor with toolbar (Test Pipeline, Deploy Pipeline, Add Processor/Input/Output), settings gear, and pull-out saved canvases panel
+- **Deploy Page** (`/deploy`): Chat interface that loads the saved pipeline, sends user messages as input, runs the pipeline, and displays outputs as chat responses. Breadcrumbs navigate back to canvas.
 
 ## External Service Integrations
 
-**OpenAI API**: Direct integration with OpenAI-compatible endpoints for AI processing
+**OpenAI API**: Direct client-side integration with OpenAI-compatible endpoints for AI processing. Mock mode activates when no API key is configured.
 
 **CSV Processing**: Papa Parse library for robust CSV file parsing and manipulation
 
 **Font Integration**: Google Fonts integration (Architects Daughter, DM Sans, Fira Code, Geist Mono)
 
 **Replit Integration**: Development environment integration with Replit-specific plugins and error overlay
-
-The application follows a modular architecture with clear separation between the visual canvas interface, data processing pipeline, and external AI service integration. The node-based design allows for flexible workflow creation while maintaining type safety throughout the stack.
